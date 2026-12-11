@@ -54,8 +54,8 @@ function ap = lindiCopterAutoCreate( copter, varargin )
 % *************************************************************************
 
 % initialize default tuning parameters
-agility_atti                = 0;
-agility_pos                 = 0;
+agility_atti                = 1;
+agility_pos                 = 1;
 cntrl_effect_scaling_factor = 1;
 lean_max_des                = [];
 is_flip_allowed             = false;
@@ -378,7 +378,7 @@ ap.atc.flt.D = gyro_filt_d;
 if ~isempty(acc_filt_omega)
     ap.psc.flt.omega = acc_filt_omega;
 else
-    ap.psc.flt.omega = 0.5 * ap.atc.flt.omega;
+    ap.psc.flt.omega = ap.atc.flt.omega;
 end
 ap.psc.flt.D = acc_filt_d;
 
@@ -410,7 +410,8 @@ ap.psc.rm.veltc = max( posveltc_force, posveltc_sep );
 %% ------------------------- Controller Gains ------------------------- %%
 % yaw controller
 % max_yaw_atti_error = pi;
-k = ndiFeedbackGainPlace(-1/ap.atc.rm.yawratetc*[1,1,1],T_h_1);
+p = roots([1,6,15,15]) * 2/T_h_1 / 12 * agility_atti;
+k = ndiFeedbackGainPlace( p, T_h_1 );
 ap.atc.k.yaw = k(1);
 ap.atc.k.yawrate = k(2);
 ap.atc.k.yawacc = round(k(3),4);
@@ -432,7 +433,8 @@ ap.psc.k.acc = round(k(3),4);
 
 %% ------------------------ Waypoint Navigation ------------------------ %%
 
-ap.wpnav.T = 3 * 2/ap.atc.rm.leanfreq;
+% spatial filter constant for flight path smoothing (pre-filtering), in m
+ap.wpnav.L_flt = 0.5*ap.psc.rm.velxymax * 3*2/ap.atc.rm.leanfreq;
 ap.wpnav.wprad = 10;
 ap.wpnav.eposmax = 10;
 
